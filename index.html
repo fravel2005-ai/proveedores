@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pagos a Proveedores</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:#f1f5f9;min-height:100vh}
+  .header{background:linear-gradient(135deg,#1e3a8a,#4f46e5);color:#fff;padding:20px 16px 16px;position:sticky;top:0;z-index:10}
+  .header-row{display:flex;justify-content:space-between;align-items:center}
+  .header h1{font-size:18px;font-weight:700}
+  .header p{font-size:12px;opacity:.75;margin-top:2px}
+  .badge{margin-top:10px;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+  .tabs{display:flex;border-bottom:2px solid #e5e7eb;background:#fff;position:sticky;top:72px;z-index:9}
+  .tab{flex:1;padding:12px 0;border:none;background:none;cursor:pointer;font-weight:600;font-size:14px;color:#6b7280;border-bottom:2px solid transparent;margin-bottom:-2px}
+  .tab.active{color:#4f46e5;border-bottom-color:#4f46e5}
+  .content{padding:12px 16px 80px}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  select,input[type=date]{padding:7px 10px;border-radius:8px;border:1.5px solid #e2e8f0;font-size:13px;background:#fff;color:#1e293b;cursor:pointer}
+  .btn-clear{background:#fee2e2;color:#dc2626;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .empty{text-align:center;padding:60px 20px;color:#9ca3af}
+  .empty .icon{font-size:48px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  .card-body{display:flex;justify-content:space-between;align-items:flex-start}
+  .card-left{flex:1}
+  .card-name{font-weight:700;font-size:16px;color:#1e293b}
+  .card-meta{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;align-items:center}
+  .chip{border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700}
+  .card-date{color:#64748b;font-size:12px}
+  .card-notes{font-size:12px;color:#94a3b8;margin-top:4px}
+  .card-right{text-align:right;margin-left:12px}
+  .card-monto{font-weight:700;font-size:18px;color:#1e293b}
+  .btn-del{background:none;border:none;cursor:pointer;color:#cbd5e1;font-size:16px;margin-top:2px}
+  .btn-estado{margin-top:12px;width:100%;padding:10px 0;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:14px}
+  .fab{position:fixed;bottom:24px;right:24px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:none;font-size:32px;cursor:pointer;box-shadow:0 4px 20px rgba(79,70,229,.5);z-index:20;display:flex;align-items:center;justify-content:center;line-height:1}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:flex-end}
+  .modal{background:#fff;border-radius:20px 20px 0 0;width:100%;padding:24px 20px 40px;max-width:640px;margin:0 auto;max-height:90vh;overflow-y:auto}
+  .modal h2{font-weight:700;font-size:18px;margin-bottom:20px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:600;color:#374151;margin-bottom:6px}
+  .field input{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid #e2e8f0;font-size:16px;outline:none;color:#1e293b}
+  .field input.error{border-color:#ef4444}
+  .errmsg{color:#ef4444;font-size:12px;margin-top:2px}
+  .suc-btns{display:flex;gap:10px}
+  .suc-btn{flex:1;padding:10px 0;border-radius:10px;border:2px solid #e2e8f0;background:#fff;color:#64748b;font-weight:700;cursor:pointer;font-size:14px}
+  .btn-save{width:100%;padding:16px;border-radius:14px;border:none;cursor:pointer;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-weight:700;font-size:16px}
+  .resumen-card{background:#fff;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+  .resumen-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .resumen-box{border-radius:12px;padding:12px 14px}
+  .resumen-label{font-size:11px;font-weight:600}
+  .resumen-val{font-size:20px;font-weight:700;margin-top:4px}
+  .resumen-total{margin-top:12px;background:#f8fafc;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between}
+  .url-setup{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:14px;margin-bottom:14px;font-size:13px;color:#92400e}
+  .url-setup a{color:#4f46e5}
+  .hidden{display:none!important}
+  .btn-cfg{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div><h1>💳 Pagos a Proveedores</h1><p>Express &amp; Reforma</p></div>
+    <button class="btn-cfg" onclick="openConfig()" title="Configurar URL">⚙️ Config</button>
+  </div>
+  <div id="syncBadge" class="badge hidden"></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('lista')">📋 Lista</button>
+  <button class="tab" onclick="setTab('resumen')">📊 Resumen</button>
+</div>
+
+<div id="viewLista" class="content">
+  <div class="filters">
+    <select id="filtroSuc" onchange="render()">
+      <option value="Todas">🏪 Todas</option>
+      <option value="Express">Express</option>
+      <option value="Reforma">Reforma</option>
+    </select>
+    <select id="filtroEstado" onchange="render()">
+      <option value="Todos">📌 Todos</option>
+      <option value="pendiente">🔴 Pendiente</option>
+      <option value="pagado">🟢 Pagado</option>
+    </select>
+    <input type="date" id="filtroFecha" onchange="render()"/>
+    <button class="btn-clear hidden" id="btnClear" onclick="clearFilters()">✕ Limpiar</button>
+  </div>
+  <div id="listContainer"></div>
+</div>
+
+<div id="viewResumen" class="content hidden">
+  <div id="resumenContainer"></div>
+</div>
+
+<button class="fab" onclick="openModal()">+</button>
+
+<!-- Modal nuevo pago -->
+<div class="overlay hidden" id="overlay" onclick="overlayClick(event)">
+  <div class="modal">
+    <h2>➕ Nuevo Pago</h2>
+    <div class="field">
+      <label>Proveedor</label>
+      <input type="text" id="fProveedor" placeholder="Nombre del proveedor"/>
+      <div class="errmsg hidden" id="eProveedor">Requerido</div>
+    </div>
+    <div class="field">
+      <label>Monto (MXN)</label>
+      <input type="number" id="fMonto" placeholder="0.00" step="0.01" min="0"/>
+      <div class="errmsg hidden" id="eMonto">Monto inválido</div>
+    </div>
+    <div class="field">
+      <label>Sucursal</label>
+      <div class="suc-btns">
+        <button class="suc-btn" id="btnExpress" onclick="setSuc('Express')">Express</button>
+        <button class="suc-btn" id="btnReforma" onclick="setSuc('Reforma')">Reforma</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Fecha</label>
+      <input type="date" id="fFecha"/>
+      <div class="errmsg hidden" id="eFecha">Requerido</div>
+    </div>
+    <div class="field">
+      <label>Notas (opcional)</label>
+      <input type="text" id="fNotas" placeholder="Ej: factura 1234, semana 3..."/>
+    </div>
+    <button class="btn-save" id="btnSave" onclick="agregar()">Guardar Pago</button>
+  </div>
+</div>
+
+<!-- Modal configuración URL -->
+<div class="overlay hidden" id="configOverlay" onclick="configOverlayClick(event)">
+  <div class="modal">
+    <div style="font-size:36px;text-align:center;margin-bottom:12px">⚙️</div>
+    <h2 style="text-align:center;margin-bottom:8px">Configurar Backend</h2>
+    <p style="font-size:13px;color:#64748b;text-align:center;margin-bottom:20px">
+      Pega la URL de tu Google Apps Script Web App.<br>
+      <a href="https://script.google.com" target="_blank" style="color:#4f46e5">script.google.com</a>
+       → Implementar → Web App
+    </p>
+    <div class="field">
+      <label>URL del Web App</label>
+      <input type="url" id="inputUrl" placeholder="https://script.google.com/macros/s/.../exec"/>
+      <div class="errmsg hidden" id="urlErr">URL inválida</div>
+    </div>
+    <button class="btn-save" onclick="saveUrl()">Guardar y Conectar</button>
+  </div>
+</div>
+
+<script>
+const URL_KEY  = "prov_script_url";
+const SUCS     = ["Express","Reforma"];
+const colSuc   = s => s === "Express" ? "#2563eb" : "#7c3aed";
+const fmxn     = n => new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(n);
+const todayStr = () => new Date().toISOString().split("T")[0];
+const genId    = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+const esc      = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+let pagos   = [];
+let curSuc  = "Express";
+let syncing = false;
+let scriptUrl = localStorage.getItem(URL_KEY) || "";
+
+// ── API via JSONP (evita CORS) ────────────────────────────
+function apiFetch(params) {
+  return new Promise((resolve, reject) => {
+    const cbName = "cb_" + genId();
+    const tag    = document.createElement("script");
+    const urlObj = new URL(scriptUrl);
+
+    // Pasar todos los params como query string
+    Object.entries(params).forEach(([k, v]) =>
+      urlObj.searchParams.set(k, typeof v === "object" ? JSON.stringify(v) : v)
+    );
+    urlObj.searchParams.set("callback", cbName);
+
+    const timer = setTimeout(() => {
+      cleanup(); reject(new Error("Timeout"));
+    }, 15000);
+
+    window[cbName] = (data) => { cleanup(); resolve(data); };
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[cbName];
+      if (tag.parentNode) tag.parentNode.removeChild(tag);
+    }
+
+    tag.onerror = () => { cleanup(); reject(new Error("Script error")); };
+    tag.src = urlObj.toString();
+    document.head.appendChild(tag);
+  });
+}
+
+// ── Sync badge ────────────────────────────────────────────
+function showSync(s) {
+  const el = document.getElementById("syncBadge");
+  const m  = { loading:{bg:"#fef9c3",color:"#854d0e",icon:"⏳",text:"Sincronizando…"}, saved:{bg:"#f0fdf4",color:"#166534",icon:"✅",text:"Guardado"}, error:{bg:"#fef2f2",color:"#991b1b",icon:"⚠️",text:"Error de conexión"} };
+  if (!m[s]) { el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  Object.assign(el.style, { background: m[s].bg, color: m[s].color });
+  el.textContent = m[s].icon + " " + m[s].text;
+}
+
+// ── Load ──────────────────────────────────────────────────
+async function loadPagos() {
+  showSync("loading");
+  try {
+    const data = await apiFetch({ action:"get" });
+    pagos = Array.isArray(data) ? data : [];
+    showSync("idle");
+  } catch { showSync("error"); }
+  render();
+}
+
+// ── Save helpers ──────────────────────────────────────────
+async function apiAction(params) {
+  syncing = true;
+  showSync("loading");
+  try {
+    await apiFetch(params);
+    showSync("saved");
+    setTimeout(() => showSync("idle"), 1500);
+  } catch { showSync("error"); }
+  syncing = false;
+}
+
+// ── Tabs ──────────────────────────────────────────────────
+function setTab(t) {
+  document.querySelectorAll(".tab").forEach((b,i) => b.classList.toggle("active",(i===0&&t==="lista")||(i===1&&t==="resumen")));
+  document.getElementById("viewLista").classList.toggle("hidden", t!=="lista");
+  document.getElementById("viewResumen").classList.toggle("hidden", t!=="resumen");
+  if (t==="resumen") renderResumen();
+}
+
+// ── Render lista ──────────────────────────────────────────
+function render() {
+  const suc    = document.getElementById("filtroSuc").value;
+  const estado = document.getElementById("filtroEstado").value;
+  const fecha  = document.getElementById("filtroFecha").value;
+  document.getElementById("btnClear").classList.toggle("hidden", suc==="Todas"&&estado==="Todos"&&!fecha);
+
+  const list = pagos.filter(p =>
+    (suc==="Todas"||p.sucursal===suc) &&
+    (estado==="Todos"||p.estado===estado) &&
+    (!fecha||p.fecha===fecha)
+  );
+
+  const c = document.getElementById("listContainer");
+  if (!list.length) {
+    c.innerHTML = `<div class="empty"><div class="icon">📭</div><div style="margin-top:12px;font-weight:600">Sin pagos registrados</div><div style="font-size:13px;margin-top:4px">Toca el botón + para agregar</div></div>`;
+    return;
+  }
+  c.innerHTML = list.map(p => {
+    const col  = colSuc(p.sucursal);
+    const pend = p.estado === "pendiente";
+    return `
+    <div class="card" style="border-left:4px solid ${pend?"#ef4444":"#22c55e"}">
+      <div class="card-body">
+        <div class="card-left">
+          <div class="card-name">${esc(p.proveedor)}</div>
+          <div class="card-meta">
+            <span class="chip" style="background:${col}18;color:${col}">${p.sucursal}</span>
+            <span class="card-date">📅 ${p.fecha}</span>
+          </div>
+          ${p.notas?`<div class="card-notes">📝 ${esc(p.notas)}</div>`:""}
+        </div>
+        <div class="card-right">
+          <div class="card-monto">${fmxn(p.monto)}</div>
+          <button class="btn-del" onclick="eliminar('${p.id}')">🗑</button>
+        </div>
+      </div>
+      <button class="btn-estado" onclick="toggle('${p.id}')"
+        style="background:${pend?"#fef2f2":"#f0fdf4"};color:${pend?"#dc2626":"#16a34a"}">
+        ${pend?"🔴 Pendiente — Toca para marcar Pagado":"🟢 Pagado — Toca para revertir"}
+      </button>
+    </div>`;
+  }).join("");
+}
+
+// ── Render resumen ────────────────────────────────────────
+function renderResumen() {
+  document.getElementById("resumenContainer").innerHTML = SUCS.map(suc => {
+    const sub  = pagos.filter(p => p.sucursal===suc);
+    const pend = sub.filter(p=>p.estado==="pendiente").reduce((a,p)=>a+p.monto,0);
+    const pag  = sub.filter(p=>p.estado==="pagado").reduce((a,p)=>a+p.monto,0);
+    const col  = colSuc(suc);
+    return `
+    <div class="resumen-card" style="border-left:5px solid ${col}">
+      <div style="font-weight:700;font-size:18px;color:${col};margin-bottom:12px">🏪 ${suc}</div>
+      <div class="resumen-grid">
+        <div class="resumen-box" style="background:#fef2f2">
+          <div class="resumen-label" style="color:#ef4444">PENDIENTE</div>
+          <div class="resumen-val" style="color:#dc2626">${fmxn(pend)}</div>
+        </div>
+        <div class="resumen-box" style="background:#f0fdf4">
+          <div class="resumen-label" style="color:#22c55e">PAGADO</div>
+          <div class="resumen-val" style="color:#16a34a">${fmxn(pag)}</div>
+        </div>
+      </div>
+      <div class="resumen-total">
+        <span style="font-size:13px;color:#64748b;font-weight:600">TOTAL</span>
+        <span style="font-size:16px;font-weight:700;color:#1e293b">${fmxn(pend+pag)}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// ── Acciones ──────────────────────────────────────────────
+async function toggle(id) {
+  if (syncing) return;
+  pagos = pagos.map(p => p.id===id ? {...p, estado: p.estado==="pendiente"?"pagado":"pendiente"} : p);
+  render();
+  await apiAction({ action:"toggle", id });
+}
+
+async function eliminar(id) {
+  if (!confirm("¿Eliminar este pago?")) return;
+  pagos = pagos.filter(p => p.id!==id);
+  render();
+  await apiAction({ action:"delete", id });
+}
+
+function clearFilters() {
+  document.getElementById("filtroSuc").value    = "Todas";
+  document.getElementById("filtroEstado").value = "Todos";
+  document.getElementById("filtroFecha").value  = "";
+  render();
+}
+
+// ── Modal nuevo pago ──────────────────────────────────────
+function openModal() {
+  if (!scriptUrl) { openConfig(); return; }
+  document.getElementById("fProveedor").value = "";
+  document.getElementById("fMonto").value     = "";
+  document.getElementById("fFecha").value     = todayStr();
+  document.getElementById("fNotas").value     = "";
+  setSuc("Express");
+  ["eProveedor","eMonto","eFecha"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  document.getElementById("overlay").classList.remove("hidden");
+}
+function overlayClick(e) { if (e.target===e.currentTarget) document.getElementById("overlay").classList.add("hidden"); }
+
+function setSuc(s) {
+  curSuc = s;
+  SUCS.forEach(n => {
+    const b = document.getElementById("btn"+n), a = n===s, c = colSuc(n);
+    b.style.borderColor = a?c:"#e2e8f0";
+    b.style.background  = a?c+"15":"#fff";
+    b.style.color       = a?c:"#64748b";
+  });
+}
+
+async function agregar() {
+  if (syncing) return;
+  const prov  = document.getElementById("fProveedor").value.trim();
+  const monto = parseFloat(document.getElementById("fMonto").value);
+  const fecha = document.getElementById("fFecha").value;
+  const notas = document.getElementById("fNotas").value.trim();
+  let ok = true;
+  const show = (id,v) => document.getElementById(id).classList.toggle("hidden",!v);
+  show("eProveedor",!prov);        if(!prov) ok=false;
+  show("eMonto",!monto||monto<=0); if(!monto||monto<=0) ok=false;
+  show("eFecha",!fecha);           if(!fecha) ok=false;
+  if (!ok) return;
+
+  const nuevo = { id:genId(), proveedor:prov, monto:Math.round(monto*100)/100, sucursal:curSuc, fecha, notas, estado:"pendiente", creadoEn:Date.now() };
+  pagos.unshift(nuevo);
+  document.getElementById("overlay").classList.add("hidden");
+  render();
+  await apiAction({ action:"add", data:nuevo });
+}
+
+// ── Modal config URL ──────────────────────────────────────
+function openConfig() {
+  document.getElementById("inputUrl").value = scriptUrl;
+  document.getElementById("urlErr").classList.add("hidden");
+  document.getElementById("configOverlay").classList.remove("hidden");
+}
+function configOverlayClick(e) { if (e.target===e.currentTarget && scriptUrl) document.getElementById("configOverlay").classList.add("hidden"); }
+function saveUrl() {
+  const v = document.getElementById("inputUrl").value.trim();
+  if (!v.startsWith("https://script.google.com/macros/s/")) {
+    document.getElementById("urlErr").classList.remove("hidden"); return;
+  }
+  scriptUrl = v;
+  localStorage.setItem(URL_KEY, v);
+  document.getElementById("configOverlay").classList.add("hidden");
+  loadPagos();
+}
+
+// ── Init ──────────────────────────────────────────────────
+if (!scriptUrl) openConfig(); else loadPagos();
+</script>
+</body>
+</html>
